@@ -66,15 +66,6 @@ Estos comandos leen `salidas/ice_real.json` y no necesitan las bases crudas.
 - El ICE por hogar de `salidas/` es idéntico a `referencia_ice_por_hogar.csv` (diferencia máxima 0,0000 puntos con `python verificar.py`).
 - El hash de `config.toml` coincide con `config_sha256` del manifiesto.
 
-## Limitaciones
-
-- Solo **22 hogares** y **sin temperatura local**: El Niño se modela por fase (antes o durante), no por clima.
-- Con tan pocos hogares, **16 de 22** niveles están "en transición": no deben usarse para decisiones costosas sin más datos.
-- El error horario individual es alto por el ruido propio de cada hogar; el modelo aporta en el pico agregado y en el intervalo (cobertura de 77,7 %, algo por debajo del 80 % nominal).
-- El ICE no se correlaciona con la salud de pago (ρ = 0,03, p = 0,89): miden aspectos distintos.
-- Las cifras de impacto y de riesgo dependen de supuestos (adopción y efectividad por producto, alza del 10 %) y de extrapolar 22 hogares a 100.000. Los supuestos están en `config.toml`.
-- El ICE no demuestra por sí solo que un hogar ahorrará en El Niño; eso requiere un episodio completo y clima local.
-
 ## Datos y confidencialidad
 
 Los datos de `datos-reto/` son **reservados de Grupo EPM** y no deben subirse a repositorios públicos ni a servicios externos sin aprobación expresa (términos y condiciones, sección 13). Este repositorio no los incluye.
