@@ -1,45 +1,49 @@
-# ICE-360 · Hackatón Innóvate Grupo EPM 2026
+# ICE-360 v2: Índice de Comportamiento Energético frente a El Niño
+Hackatón Innóvate Grupo EPM 2026 · 22 hogares reales · lecturas horarias, facturas, mora y portafolio de productos.
 
-## Estructura
-```
-run.py  config.toml  app.py (Streamlit)  servidor.py + index.html (app web)  generar_fichas.py
-verificar_entradas.py  verificar.py  requirements.txt  requirements-lock.txt  ICE_notebook_v2.ipynb
-ice360/   __init__, config (reconstruido), pipeline, salida, segmentos, entregables
-salidas/  resultados ya generados + salidas/entregables/ (Excel y PDF de fichas)
-datos-reto/   <- NO incluida: poner aquí los 6 CSV de EPM (ver manifiesto.json)
-```
+## Replicar en 6 pasos
+| # | Comando | Resultado |
+|---|---|---|
+| 1 | `pip install -r requirements.txt` | Python 3.12 (`tomllib` exige ≥ 3.11). Para las versiones exactas verificadas: `requirements-lock.txt` |
+| 2 | Dejar los CSV del reto en `datos-reto/` | ya incluidos: los 5 archivos de `datos-reto.zip` y `portafolio.csv` |
+| 3 | `python run.py` | genera `salidas/` en ≈ 1 minuto |
+| 4 | `python verificar.py` | compara con `manifiesto_referencia.json` (hash o tolerancia de 0,05 puntos de ICE) |
+| 5 | `python -m unittest discover -s tests -v` | 11 pruebas automáticas (no requiere pytest) |
+| 6 | `python servidor.py` | API y app en http://localhost:8000 |
 
-## Qué funciona hoy (sin las bases crudas)
-```
-pip install -r requirements.txt
-python generar_fichas.py      # Excel + PDF de 22 fichas desde salidas/ice_real.json
-streamlit run app.py          # dashboard interactivo
-```
+## Qué hace cada pieza
+| Archivo | Función |
+|---|---|
+| `config.toml` | **Única** fuente de parámetros: fechas, ventanas, pesos de experto, supuestos de impacto, semilla |
+| `ice360/datos.py` | Carga, auditoría (factura triple, voltaje monofásico, días atípicos), conciliación y usos del hogar |
+| `ice360/modelo.py` | Modelo de demanda horaria: festivos de Colombia, rezagos sin fuga, selección temporal e intervalos |
+| `ice360/indice.py` | Métricas, **referencia congelada**, pesos por confiabilidad, cortes, bootstrap y validación |
+| `ice360/productos.py` | Salud de pago, recomendador del portafolio e impacto (kWh, kW en punta, GWh, COP) |
+| `ice360/reentrenamiento.py` | Disparadores (evento, PSI, error) y promoción del retador (mejora ≥ 1 %) |
+| `ice360/pipeline.py` | `ejecutar(cfg)` y `puntuar_nuevos(...)` (hogares nuevos sin reprocesar el portafolio) |
+| `ice360/salida.py` | Archivos de salida, tarjeta del modelo y **manifiesto** (hash de entradas y salidas, versiones) |
+| `ICE_notebook_v2.ipynb` | Informe ejecutado que solo llama al paquete |
 
-## Verificar las bases
-```
-python verificar_entradas.py --datos datos-reto   # compara los sha256 con salidas/manifiesto.json
-```
-Las 6 bases entregadas por el equipo (consumos, cuentas, dias_mora, facturas, fecha_pago, portafolio) coinciden con el manifiesto.
+## Garantías de reproducibilidad
+- **Semillas fijas** y un generador aleatorio independiente por tarea: el orden de ejecución no cambia los resultados.
+- Dos corridas producen **archivos idénticos** (hashes SHA-256 en `salidas/manifiesto.json`).
+- **Sin fuga de información:** las variables solo usan el pasado del hogar (hay una prueba que lo verifica).
+- **Hogar nuevo = mismo ICE:** un hogar del portafolio puntuado como si fuera nuevo contra `referencia_congelada.json` da el mismo resultado (prueba automática).
+- La **selección del modelo** usa solo datos de entrenamiento; el episodio de El Niño se usa una única vez, para evaluar.
 
-## Dos formas de ver el dashboard
-```
-streamlit run app.py        # dashboard Streamlit
-python servidor.py          # app web + API en http://localhost:8000 (solo biblioteca estándar)
-python verificar.py         # compara salidas con la referencia (hoy: diferencia máxima del ICE = 0.0000)
-```
+## Salidas (`salidas/`)
+`ice_real.json` (todo lo que consume la app) · `ice_por_hogar.csv` · `impacto_escenarios.csv` · `auditoria_calidad.csv` · `referencia_congelada.json` · `tarjeta_modelo.json` · `manifiesto.json` · `figuras/`
 
-## Versiones
-Las salidas en `salidas/` son de la v2.1.0. `manifiesto_referencia.json` y `referencia_ice_por_hogar.csv` vienen de la v2.0.0: el ICE por hogar es idéntico entre ambas.
-`ICE_notebook_real.ipynb` (si se incluye) es una versión anterior autónoma: reproduce el WAPE (33,7 %) pero no el ICE exacto.
+## Cambiar de episodio, país o datos
+Editar `config.toml` (ventanas, `horas_punta`, `tarifa_cop_kwh`, supuestos de `[impacto]`) y reemplazar los CSV de `datos-reto/`. Para un hogar nuevo: `pipeline.puntuar_nuevos(lecturas_horarias, cfg, R)`.
 
-## Qué sigue faltando (NO reconstruido a propósito)
-`ice360/datos.py`, `modelo.py`, `indice.py`, `productos.py`, `reentrenamiento.py`, `figuras.py` (el notebook también lo importa) y la carpeta `datos-reto/`
-(`consumos.csv, cuentas.csv, dias_mora.csv, facturas.csv, fecha_pago.csv, portafolio.csv`).
-Son el núcleo analítico: reescribirlos sin las bases cambiaría las cifras reportadas. Copia los originales
-a `ice360/` y las bases a `datos-reto/`; luego `python run.py` debe reproducir las métricas
-(verifica con los hashes de `salidas/manifiesto.json`; el sha256 de la configuración ya coincide).
+## Limitaciones (decirlas primero)
+- Son **22 hogares** y **no hay temperatura local**: el episodio se modela por fase (antes o durante El Niño).
+- Con tan pocos hogares, solo 6 de 22 tienen un nivel *confirmado*; el resto está *en transición*.
+- El error horario individual es alto por el ruido propio de cada hogar; el modelo aporta en el pico agregado y en el intervalo.
+- El impacto depende de supuestos (portafolio, adopción y efectividad por producto), todos en `config.toml`.
+- El ICE no demuestra por sí solo que un hogar ahorrará en El Niño: eso requiere un episodio completo y clima local.
 
-## Notas
-- `ice360/config.py` es una reconstrucción: `hash_config` reproduce el hash original; `rng` (semilla + k) es una convención inferida.
-- Los datos reservados de EPM no deben subirse a servicios externos sin aprobación expresa (términos, sección 13).
+## Licencia y revisión automática
+- `LICENSE` (MIT) cubre el código; los datos de `datos-reto/` pertenecen a Grupo EPM.
+- `.github/workflows/pruebas.yml` corre las 11 pruebas en cada `push` y publica las salidas como artefacto.
