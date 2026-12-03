@@ -1,0 +1,4 @@
+Aquí van las 6 bases del reto de EPM (consumos, cuentas, dias_mora, facturas, fecha_pago, portafolio).
+No se incluyen en el repositorio. Verifica que sean las originales con:
+
+    python verificar_entradas.py --datos datos-reto

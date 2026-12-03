@@ -32,16 +32,17 @@ Niveles: Crítico, Vulnerable, Adaptable y Resiliente (percentiles 20/50/80 del 
 ## Estructura
 
 ```
-run.py                  Ejecuta el pipeline completo
+run.py                  Ejecuta el pipeline completo (requiere los módulos pendientes, ver abajo)
 config.toml             Única fuente de parámetros (fechas, ventanas, pesos, supuestos, semilla)
-ice360/                 Paquete de análisis (ver "Estado de la reproducibilidad")
+ice360/                 Paquete de análisis. Incluye: config, pipeline, salida, entregables, segmentos
 datos-reto/             Bases de EPM (NO incluidas en el repositorio)
-salidas/                Resultados generados y entregables
+salidas/                Resultados verificados (ice_real.json, CSV, manifiesto.json) y salidas/entregables/
 app.py                  Dashboard Streamlit
 servidor.py, index.html App web y API (solo biblioteca estándar)
 generar_fichas.py       Excel y PDF de fichas desde salidas/ice_real.json
 verificar_entradas.py   Compara las bases con los hashes del manifiesto
 verificar.py            Compara las salidas con la referencia entregada
+manifiesto_referencia.json, referencia_ice_por_hogar.csv   Referencia de la versión 2.0.0 (ver abajo)
 ICE_notebook_v2.ipynb   Informe ejecutado
 ```
 
@@ -66,6 +67,29 @@ Estos comandos leen `salidas/ice_real.json` y no necesitan las bases crudas.
 - El ICE por hogar de `salidas/` es idéntico a `referencia_ice_por_hogar.csv` (diferencia máxima 0,0000 puntos con `python verificar.py`).
 - El hash de `config.toml` coincide con `config_sha256` del manifiesto.
 
+**Nota sobre la referencia**
+- `manifiesto_referencia.json` y `referencia_ice_por_hogar.csv` son de la versión 2.0.0 (el CSV no trae las columnas `seg`, `riesgo` ni `en_riesgo`). Por eso los hashes de `salidas/` no coinciden con ese manifiesto y `verificar.py` compara el ICE con tolerancia: diferencia máxima 0,0000 puntos. Lo que sí coincide con el manifiesto 2.1.0 es el hash de `config.toml`.
+
+**Pendiente**
+- Este repositorio **no incluye** los módulos `ice360/datos.py`, `modelo.py`, `indice.py`, `productos.py`, `reentrenamiento.py` ni `figuras.py`. Por eso `python run.py` y el notebook `ICE_notebook_v2.ipynb` no se pueden volver a ejecutar desde cero con este contenido. Las salidas de `salidas/` provienen de una corrida anterior verificada con esos módulos.
+- `ice360/config.py` fue reconstruido a partir de su uso: `hash_config` reproduce el hash original, pero `rng` (semilla + desplazamiento) es una convención inferida.
+- Existe una versión anterior autónoma (`ICE_notebook_real.ipynb`) que corre de punta a punta con las bases. Reproduce el WAPE horario (33,7 %) pero no el ICE exacto: el ICE medio difiere unos 2,3 puntos y 4 de 22 hogares cambian de nivel. No se usa para las cifras de este documento.
+
+## Cómo leer las cifras de impacto
+
+- **Periodo:** los GWh corresponden al episodio de 10 meses (`meses_episodio`), mientras que los millones de COP de `impacto_escenarios.csv` son anuales. Al citar los 6,2 GWh, decir "durante el episodio".
+- **Punta:** el error de 8,25 % es el de la franja de 6 a 9 p. m. del portafolio, no el de un pico diario cualquiera.
+- **Ahorro por cliente:** 11 de 22 clientes tienen 0 kWh y/o 0 COP porque su producto no reduce energía activa (hoja `4_Casos_sin_ahorro`).
+
+## Limitaciones
+
+- Solo **22 hogares** y **sin temperatura local**: El Niño se modela por fase (antes o durante), no por clima.
+- Con tan pocos hogares, **16 de 22** niveles están "en transición": no deben usarse para decisiones costosas sin más datos.
+- El error horario individual es alto por el ruido propio de cada hogar; el modelo aporta en el pico agregado y en el intervalo (cobertura de 77,7 %, algo por debajo del 80 % nominal).
+- El ICE no se correlaciona con la salud de pago (ρ = 0,03, p = 0,89): miden aspectos distintos.
+- Las cifras de impacto y de riesgo dependen de supuestos (adopción y efectividad por producto, alza del 10 %) y de extrapolar 22 hogares a 100.000. Los supuestos están en `config.toml`.
+- El ICE no demuestra por sí solo que un hogar ahorrará en El Niño; eso requiere un episodio completo y clima local.
+
 ## Datos y confidencialidad
 
 Los datos de `datos-reto/` son **reservados de Grupo EPM** y no deben subirse a repositorios públicos ni a servicios externos sin aprobación expresa (términos y condiciones, sección 13). Este repositorio no los incluye.
@@ -77,3 +101,5 @@ El código se distribuye bajo licencia MIT (ver `LICENSE`). Los datos pertenecen
 ## Contacto
 
 Equipo organizador del hackatón: innovate@fundacionepm.org.co
+- **Efecto de El Niño no detectable en estos datos:** el cambio interanual de consumo es −0,4 % (IC 90 %: −7,0 a +6,2), el factor estacional es 0,997 (0,992 a 1,022) y C3 es el subíndice menos confiable (0,75). Solo la participación en la punta baja 0,8 puntos (p = 0,046). El aporte ante El Niño es un escenario, no una medición.
+- El modelo mejora de forma ligera la mejor referencia simple (33,7 % frente a 36,03 %); la cobertura del intervalo del 80 % es 77,7 %.
