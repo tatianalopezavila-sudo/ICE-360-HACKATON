@@ -70,11 +70,6 @@ Estos comandos leen `salidas/ice_real.json` y no necesitan las bases crudas.
 **Nota sobre la referencia**
 - `manifiesto_referencia.json` y `referencia_ice_por_hogar.csv` son de la versión 2.0.0 (el CSV no trae las columnas `seg`, `riesgo` ni `en_riesgo`). Por eso los hashes de `salidas/` no coinciden con ese manifiesto y `verificar.py` compara el ICE con tolerancia: diferencia máxima 0,0000 puntos. Lo que sí coincide con el manifiesto 2.1.0 es el hash de `config.toml`.
 
-**Pendiente**
-- Este repositorio **no incluye** los módulos `ice360/datos.py`, `modelo.py`, `indice.py`, `productos.py`, `reentrenamiento.py` ni `figuras.py`. Por eso `python run.py` y el notebook `ICE_notebook_v2.ipynb` no se pueden volver a ejecutar desde cero con este contenido. Las salidas de `salidas/` provienen de una corrida anterior verificada con esos módulos.
-- `ice360/config.py` fue reconstruido a partir de su uso: `hash_config` reproduce el hash original, pero `rng` (semilla + desplazamiento) es una convención inferida.
-- Existe una versión anterior autónoma (`ICE_notebook_real.ipynb`) que corre de punta a punta con las bases. Reproduce el WAPE horario (33,7 %) pero no el ICE exacto: el ICE medio difiere unos 2,3 puntos y 4 de 22 hogares cambian de nivel. No se usa para las cifras de este documento.
-
 ## Cómo leer las cifras de impacto
 
 - **Periodo:** los GWh corresponden al episodio de 10 meses (`meses_episodio`), mientras que los millones de COP de `impacto_escenarios.csv` son anuales. Al citar los 6,2 GWh, decir "durante el episodio".
